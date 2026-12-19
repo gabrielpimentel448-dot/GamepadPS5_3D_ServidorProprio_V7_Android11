@@ -1,0 +1,978 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Game Universe Controle V8 Pro</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+:root{
+  --ps-light:#0070D1;
+  --depth:7px;
+}
+html,body{
+  margin:0;padding:0;width:100%;height:100%;
+  /* Fundo branco acinzentado limpo e refinado (sem imagem de fundo) */
+  background:radial-gradient(ellipse at 50% 45%,#F3F5F8 0%,#E5E9F0 62%,#D7DDE7 100%);
+  color:#111827;
+  font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+  overflow:hidden;touch-action:none;
+}
+.canvas{
+  position:relative;width:100%;height:100%;
+  display:flex;flex-direction:column;justify-content:space-between;
+  padding:10px 18px 8px;
+}
+
+/* Barra superior discreta de telemetria (status + bateria + luz DualSense) */
+.status-strip{
+  position:absolute;top:8px;left:50%;transform:translateX(-50%);
+  display:flex;align-items:center;gap:10px;
+  background:rgba(255,255,255,.78);
+  border:1px solid rgba(15,23,42,.1);
+  padding:4px 14px;border-radius:999px;
+  box-shadow:0 4px 12px rgba(15,23,42,.08);
+  backdrop-filter:blur(8px);
+  z-index:10;font-size:11px;font-weight:700;color:#334155;
+}
+.st-dot{width:9px;height:9px;border-radius:50%;background:#ef4444;box-shadow:0 0 6px rgba(239,68,68,.6)}
+.st-dot.on{background:#16a34a;box-shadow:0 0 8px rgba(22,163,74,.7)}
+.light-dot{width:11px;height:11px;border-radius:50%;background:var(--ps-light);box-shadow:0 0 8px var(--ps-light);border:1.5px solid #fff}
+
+/* ============================================================
+   BOTOES L2 / L1 (ESQUERDA) e R2 / R1 (DIREITA) - FORMATO PETALA/GOTA 3D PRETO
+   Fiel as imagens 239971.jpg / 239970.png / 239966.jpg
+   ============================================================ */
+.shoulder-zone{
+  display:flex;justify-content:space-between;align-items:flex-start;
+  width:100%;height:112px;position:relative;z-index:5;
+}
+.shoulder-pair{
+  position:relative;width:160px;height:112px;
+}
+
+/* Forma de gota/petala 3D preta */
+.petal-trig{
+  position:absolute;width:66px;height:66px;
+  display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(145deg,#2b303a 0%,#14171e 55%,#07080b 100%);
+  border:1.5px solid rgba(255,255,255,.16);
+  box-shadow:
+    0 var(--depth) 0 #040507,
+    0 12px 22px rgba(15,23,42,.36),
+    inset 0 2px 6px rgba(255,255,255,.22),
+    inset 0 -3px 6px rgba(0,0,0,.7);
+  transition:transform .05s,box-shadow .05s;
+}
+.petal-trig span{
+  color:#f8fafc;font-size:18px;font-weight:800;letter-spacing:.4px;
+  text-shadow:0 1px 3px rgba(0,0,0,.8);
+}
+
+/* L2: topo-esquerda apontando para baixo-direita */
+.t-l2{
+  top:2px;left:4px;
+  border-radius:50% 50% 10px 50%;
+  transform:rotate(0deg);
+}
+/* L1: logo abaixo-direita do L2, apontando para cima-esquerda */
+.t-l1{
+  top:42px;left:64px;
+  border-radius:10px 50% 50% 50%;
+}
+/* R2: topo-direita apontando para baixo-esquerda */
+.t-r2{
+  top:2px;right:4px;
+  border-radius:50% 50% 50% 10px;
+}
+/* R1: logo abaixo-esquerda do R2, apontando para cima-direita */
+.t-r1{
+  top:42px;right:64px;
+  border-radius:50% 10px 50% 50%;
+}
+
+.petal-trig.pressed{
+  transform:translateY(4px) scale(.93);
+  border-color:var(--ps-light);
+  box-shadow:
+    0 2px 0 #040507,
+    0 0 18px var(--ps-light),
+    inset 0 2px 8px rgba(255,255,255,.25);
+}
+
+/* ============================================================
+   AREA CENTRAL: D-PAD PETALA 3D PRETO | ANALOGICOS 3D PRETOS | BOTOES PS 3D PRETOS
+   ============================================================ */
+.middle-zone{
+  flex:1;display:flex;align-items:center;justify-content:space-between;
+  padding:0 4px;position:relative;z-index:4;
+}
+
+/* D-Pad em 4 petalas 3D pretas apontando para o centro (igual imagens) */
+.dpad-cluster{
+  position:relative;width:170px;height:170px;flex-shrink:0;
+}
+.dp-petal{
+  position:absolute;width:54px;height:54px;
+  display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(145deg,#2a2f39 0%,#13161d 55%,#07080b 100%);
+  border:1.5px solid rgba(255,255,255,.16);
+  box-shadow:
+    0 var(--depth) 0 #040507,
+    0 10px 18px rgba(15,23,42,.34),
+    inset 0 2px 5px rgba(255,255,255,.22);
+  color:#cbd5e1;font-size:13px;font-weight:900;
+  transition:transform .05s,box-shadow .05s;
+}
+.dp-up{top:4px;left:58px;border-radius:18px 18px 10px 10px;clip-path:polygon(12% 0,88% 0,100% 55%,50% 100%,0 55%)}
+.dp-down{bottom:4px;left:58px;border-radius:10px 10px 18px 18px;clip-path:polygon(50% 0,100% 45%,88% 100%,12% 100%,0 45%)}
+.dp-left{top:58px;left:4px;border-radius:18px 10px 10px 18px;clip-path:polygon(0 12%,55% 0,100% 50%,55% 100%,0 88%)}
+.dp-right{top:58px;right:4px;border-radius:10px 18px 18px 10px;clip-path:polygon(0 50%,45% 0,100% 12%,100% 88%,45% 100%)}
+.dp-petal.pressed{
+  transform:translateY(4px) scale(.92);
+  background:linear-gradient(145deg,#3b4252,#181c24);
+  color:#fff;
+  box-shadow:0 2px 0 #040507,0 0 14px var(--ps-light);
+}
+
+/* Analogicos 3D Pretos (Estilo DualSense Console) */
+.sticks-bridge{
+  flex:1;display:flex;align-items:flex-end;justify-content:center;gap:42px;
+  padding-bottom:6px;
+}
+.stick-unit{
+  display:flex;flex-direction:column;align-items:center;gap:6px;
+}
+.stick-well{
+  width:116px;height:116px;border-radius:50%;position:relative;
+  background:radial-gradient(circle at 50% 50%,#090b0f 45%,#1a1e26 84%,#2a303d 100%);
+  border:2px solid rgba(15,23,42,.28);
+  box-shadow:
+    inset 0 10px 20px rgba(0,0,0,.92),
+    0 6px 16px rgba(15,23,42,.24),
+    0 0 0 2px rgba(255,255,255,.6);
+}
+.stick-led{
+  position:absolute;inset:7px;border-radius:50%;
+  border:1.5px solid var(--ps-light);opacity:.55;
+  box-shadow:0 0 10px var(--ps-light);pointer-events:none;
+}
+.stick-cap{
+  width:56px;height:56px;border-radius:50%;position:absolute;
+  left:28px;top:28px;pointer-events:none;
+  background:radial-gradient(circle at 38% 30%,#3d4452 0%,#1a1e26 48%,#090b0f 100%);
+  border:2px solid #475061;
+  box-shadow:
+    0 8px 16px rgba(0,0,0,.85),
+    inset 0 4px 7px rgba(255,255,255,.24),
+    inset 0 -5px 8px rgba(0,0,0,.8);
+}
+.stick-cap::after{
+  content:'';position:absolute;inset:9px;border-radius:50%;
+  background:radial-gradient(circle at 60% 65%,#2b313d,#0c0e13);
+  border:1px solid rgba(255,255,255,.1);
+}
+.l3r3-pill{
+  padding:3px 12px;border-radius:999px;font-size:10px;font-weight:800;
+  background:linear-gradient(180deg,#252a34,#101319);color:#e2e8f0;
+  border:1px solid rgba(255,255,255,.15);
+  box-shadow:0 3px 0 #040507,0 4px 8px rgba(15,23,42,.22);
+}
+.l3r3-pill.pressed{transform:translateY(2px);background:var(--ps-light);color:#fff}
+
+/* Botoes de Acao PlayStation 3D Pretos com cores oficiais (△ verde, ○ vermelho, ✕ azul, □ rosa) */
+.face-cluster{
+  position:relative;width:176px;height:176px;flex-shrink:0;
+}
+.ps-face{
+  position:absolute;width:58px;height:58px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  background:radial-gradient(circle at 35% 24%,#333946 0%,#151820 58%,#07080c 100%);
+  border:1.5px solid rgba(255,255,255,.18);
+  box-shadow:
+    0 var(--depth) 0 #040507,
+    0 12px 20px rgba(15,23,42,.36),
+    inset 0 4px 7px rgba(255,255,255,.24),
+    inset 0 -4px 8px rgba(0,0,0,.75);
+  transition:transform .05s,box-shadow .05s;
+}
+.ps-face svg{width:28px;height:28px;filter:drop-shadow(0 0 6px currentColor)}
+.f-tri{top:2px;left:59px;color:#22c55e}   /* Triangulo Verde PlayStation */
+.f-squ{top:59px;left:2px;color:#ec4899}   /* Quadrado Rosa PlayStation */
+.f-cir{top:59px;right:2px;color:#ef4444}  /* Bolinha Vermelha PlayStation */
+.f-cro{bottom:2px;left:59px;color:#3b82f6}/* X Azul PlayStation */
+
+.ps-face.pressed{
+  transform:translateY(5px) scale(.91);
+  border-color:currentColor;
+  box-shadow:
+    0 2px 0 #040507,
+    0 0 20px currentColor,
+    inset 0 2px 6px rgba(255,255,255,.3);
+}
+
+/* ============================================================
+   BARRA INFERIOR PLAYSTATION (Mic | SHARE | PS | OPTIONS | Config / Mover / Fechar)
+   Fiel as imagens 239971.jpg e 239970.png
+   ============================================================ */
+.bottom-bar{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:4px 12px 2px;z-index:8;flex-shrink:0;
+}
+.bar-group{display:flex;align-items:center;gap:14px}
+
+.icon-btn{
+  width:38px;height:38px;border-radius:50%;border:1px solid rgba(255,255,255,.16);
+  background:linear-gradient(145deg,#2b303a,#101319);color:#f8fafc;
+  display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:800;
+  box-shadow:0 4px 0 #040507,0 6px 12px rgba(15,23,42,.26);cursor:pointer;
+}
+.icon-btn.active{background:var(--ps-light);color:#fff}
+
+.pill-wrap{display:flex;flex-direction:column;align-items:center;gap:3px}
+.pill-lbl{font-size:9px;font-weight:900;letter-spacing:.7px;color:#475569}
+.ps-pill{
+  width:22px;height:36px;border-radius:999px;
+  background:linear-gradient(145deg,#2f3542,#10131a);
+  border:1.5px solid rgba(255,255,255,.18);
+  box-shadow:0 4px 0 #040507,0 6px 10px rgba(15,23,42,.28),inset 0 2px 4px rgba(255,255,255,.22);
+  transition:transform .05s;
+}
+.ps-pill.pressed{transform:translateY(3px) scale(.92);border-color:var(--ps-light);box-shadow:0 1px 0 #040507,0 0 12px var(--ps-light)}
+
+.ps-center-btn{
+  width:52px;height:52px;border-radius:50%;
+  background:radial-gradient(circle at 35% 25%,#323845,#12151c 62%,#06070a 100%);
+  border:2px solid var(--ps-light);
+  color:#fff;font-size:16px;font-weight:900;letter-spacing:.5px;
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:0 6px 0 #040507,0 0 16px var(--ps-light),inset 0 3px 6px rgba(255,255,255,.24);
+  transition:transform .05s;
+}
+.ps-center-btn.pressed{transform:translateY(4px) scale(.92);box-shadow:0 2px 0 #040507,0 0 24px var(--ps-light)}
+
+.touch-mini{
+  padding:5px 14px;border-radius:10px;font-size:10px;font-weight:800;letter-spacing:.7px;
+  background:linear-gradient(180deg,#242934,#10131a);color:#cbd5e1;
+  border:1px solid rgba(255,255,255,.15);
+  box-shadow:0 4px 0 #040507,0 6px 10px rgba(15,23,42,.22);
+}
+.touch-mini.pressed{transform:translateY(2px);border-color:var(--ps-light);color:#fff}
+
+.edit-banner{
+  display:none;position:fixed;top:44px;left:50%;transform:translateX(-50%);
+  background:#111827;color:#facc15;font-size:11px;font-weight:800;
+  padding:5px 14px;border-radius:999px;z-index:30;box-shadow:0 6px 16px rgba(0,0,0,.35);
+}
+.edit-banner.on{display:block}
+
+/* ============================================================
+   MODAL DE CONFIGURACOES AVANCADAS (DualSense Triggers + Precisao + Conexoes)
+   ============================================================ */
+.modal-bg{
+  display:none;position:fixed;inset:0;background:rgba(15,23,42,.62);
+  backdrop-filter:blur(8px);z-index:50;align-items:center;justify-content:center;padding:10px;
+}
+.modal-bg.open{display:flex}
+.modal{
+  width:100%;max-width:640px;max-height:92vh;overflow-y:auto;
+  background:#F8FAFC;color:#0F172A;
+  border:1px solid #CBD5E1;border-radius:20px;padding:14px 16px;
+  box-shadow:0 24px 60px rgba(15,23,42,.4);
+}
+.m-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;border-bottom:1px solid #E2E8F0;padding-bottom:8px}
+.m-head h2{margin:0;font-size:15px;font-weight:900;color:#0F172A}
+.m-meta{display:flex;align-items:center;gap:10px;font-size:11px;font-weight:800;color:#475569}
+.tabs{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+.tab{flex:1;min-width:110px;padding:8px 6px;border:1px solid #CBD5E1;border-radius:10px;background:#E2E8F0;color:#334155;font-size:11px;font-weight:800;cursor:pointer}
+.tab.on{background:#111827;color:#fff;border-color:#111827}
+.pane{display:none}.pane.on{display:block}
+
+.section-card{
+  background:#fff;border:1px solid #E2E8F0;border-radius:14px;padding:10px 12px;margin-bottom:10px;
+}
+.section-title{font-size:12px;font-weight:900;color:#0F172A;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center}
+.mode-pills{display:flex;gap:6px;margin:6px 0 10px}
+.mode-pill{flex:1;padding:8px;border:1.5px solid #CBD5E1;border-radius:10px;background:#F1F5F9;color:#1E293B;font-size:12px;font-weight:800;cursor:pointer}
+.mode-pill.on{background:#2563EB;color:#fff;border-color:#2563EB}
+
+.ctrl-row{margin:8px 0}
+.ctrl-lbl{display:flex;justify-content:space-between;font-size:12px;font-weight:800;color:#0F172A}
+.ctrl-sub{font-size:10px;color:#64748B;margin-bottom:3px}
+.ctrl-row input[type=range]{width:100%;accent-color:#2563EB}
+
+.row{display:flex;align-items:center;gap:8px;margin:7px 0;flex-wrap:wrap}
+.row label{font-size:12px;font-weight:700;color:#334155;min-width:125px}
+.row input[type=text],.row select{
+  flex:1;min-width:120px;background:#F8FAFC;color:#0F172A;
+  border:1.5px solid #CBD5E1;border-radius:10px;padding:7px 10px;font-size:12px;font-weight:600;
+}
+.btn-p{border:0;border-radius:10px;padding:8px 13px;font-size:11px;font-weight:800;color:#fff;background:#2563EB;cursor:pointer}
+.btn-p.dark{background:#111827}
+.btn-p.grn{background:#16A34A}
+.btn-p.red{background:#DC2626}
+.btn-p.pur{background:#7C3AED}
+.info-note{font-size:11px;color:#475569;background:#F1F5F9;border-radius:10px;padding:8px 10px;line-height:1.45}
+</style>
+</head>
+<body>
+<div class="canvas">
+  <!-- Telemetria discreta no topo -->
+  <div class="status-strip">
+    <span class="st-dot" id="connDot"></span>
+    <span id="connLabel">Desconectado</span>
+    <span>•</span>
+    <span class="light-dot" id="lightDot"></span>
+    <span id="batLabel">Bateria 100%</span>
+    <span>•</span>
+    <span id="telLabel">0 ms</span>
+  </div>
+
+  <div class="edit-banner" id="editBanner">MODO MOVER: arraste os botões e toque em ✥ para salvar</div>
+
+  <!-- TOPO: L2/L1 (Esquerda) e R2/R1 (Direita) em formato petala 3D preto -->
+  <div class="shoulder-zone">
+    <div class="shoulder-pair draggable" id="pairL">
+      <div class="petal-trig t-l2" data-key="L2"><span>L2</span></div>
+      <div class="petal-trig t-l1" data-key="L1"><span>L1</span></div>
+    </div>
+    <div class="shoulder-pair draggable" id="pairR">
+      <div class="petal-trig t-r2" data-key="R2"><span>R2</span></div>
+      <div class="petal-trig t-r1" data-key="R1"><span>R1</span></div>
+    </div>
+  </div>
+
+  <!-- CENTRO: D-Pad 3D Preto | Analogicos 3D Pretos | Botoes PlayStation 3D Pretos -->
+  <div class="middle-zone">
+    <!-- D-Pad 4 Petalas Pretas -->
+    <div class="dpad-cluster draggable" id="dpadBox">
+      <div class="dp-petal dp-up" data-key="UP">▲</div>
+      <div class="dp-petal dp-left" data-key="LEFT">◀</div>
+      <div class="dp-petal dp-right" data-key="RIGHT">▶</div>
+      <div class="dp-petal dp-down" data-key="DOWN">▼</div>
+    </div>
+
+    <!-- Analogicos 3D Pretos (Movimentacao + Mira) -->
+    <div class="sticks-bridge" id="sticksBridge">
+      <div class="stick-unit draggable" id="stickLBox">
+        <div class="stick-well" id="stickL">
+          <div class="stick-led"></div>
+          <div class="stick-cap" id="knobL"></div>
+        </div>
+        <div class="l3r3-pill" data-key="L3">L3</div>
+      </div>
+
+      <div class="stick-unit draggable" id="stickRBox">
+        <div class="stick-well" id="stickR">
+          <div class="stick-led"></div>
+          <div class="stick-cap" id="knobR"></div>
+        </div>
+        <div class="l3r3-pill" data-key="R3">R3</div>
+      </div>
+    </div>
+
+    <!-- Botoes PlayStation 3D Pretos com cores oficiais (△ ○ ✕ □) -->
+    <div class="face-cluster draggable" id="faceBox">
+      <div class="ps-face f-tri" data-key="TRIANGLE" aria-label="Triângulo">
+        <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linejoin="round"><polygon points="16,5 28,26 4,26"/></svg>
+      </div>
+      <div class="ps-face f-squ" data-key="SQUARE" aria-label="Quadrado">
+        <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linejoin="round"><rect x="6" y="6" width="20" height="20" rx="1.5"/></svg>
+      </div>
+      <div class="ps-face f-cir" data-key="CIRCLE" aria-label="Bolinha">
+        <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="3.2"><circle cx="16" cy="16" r="10.5"/></svg>
+      </div>
+      <div class="ps-face f-cro" data-key="CROSS" aria-label="X">
+        <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"><line x1="7" y1="7" x2="25" y2="25"/><line x1="25" y1="7" x2="7" y2="25"/></svg>
+      </div>
+    </div>
+  </div>
+
+  <!-- BARRA INFERIOR: Mic | SHARE | Touchpad | PS | OPTIONS | Config / Mover / Desconectar -->
+  <div class="bottom-bar">
+    <div class="bar-group">
+      <button class="icon-btn" id="btnMic" onclick="toggleMic()" title="Microfone">🎤</button>
+      <div class="pill-wrap">
+        <span class="pill-lbl">SHARE</span>
+        <div class="ps-pill" data-key="SHARE"></div>
+      </div>
+    </div>
+
+    <div class="bar-group">
+      <div class="touch-mini" data-key="TOUCHPAD">TOUCHPAD</div>
+      <div class="ps-center-btn" data-key="PS">PS</div>
+      <div class="pill-wrap">
+        <span class="pill-lbl">OPTIONS</span>
+        <div class="ps-pill" data-key="OPTIONS"></div>
+      </div>
+    </div>
+
+    <div class="bar-group">
+      <button class="icon-btn" onclick="openModal(0)" title="Configurações">⚙</button>
+      <button class="icon-btn" id="btnMove" onclick="toggleEdit()" title="Mover Botões">✥</button>
+      <button class="icon-btn" onclick="disconnectAll()" title="Desconectar">✕</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================
+     PAINEL COMPLETO DE CONFIGURACOES (DualSense Triggers + Precisao + Conexoes + Layout)
+     ============================================================ -->
+<div class="modal-bg" id="modalBg" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <div class="m-head">
+      <div>
+        <h2>Game Universe Controle • V8 Pro DualSense</h2>
+        <div class="m-meta">
+          <span id="mConnState" style="color:#dc2626">Disconnected</span>
+          <span>•</span>
+          <span id="mBatState">Battery 100%</span>
+          <span>•</span>
+          <span id="mTrigSummary">L2: Feedback | R2: Weapon</span>
+        </div>
+      </div>
+      <button class="btn-p dark" onclick="closeModal()">FECHAR ✕</button>
+    </div>
+
+    <div class="tabs">
+      <button class="tab on" onclick="setTab(0)">🎯 Gatilhos L2 / R2</button>
+      <button class="tab" onclick="setTab(1)">🕹️ Precisão Analógicos</button>
+      <button class="tab" onclick="setTab(2)">📶 Bluetooth / Wi-Fi / Servidor</button>
+      <button class="tab" onclick="setTab(3)">🎨 Tamanho & 3D</button>
+    </div>
+
+    <!-- ABA 0: CONFIGURACOES COMPLETAS DOS GATILHOS ADAPTATIVOS (IGUAL IMAGENS 239965/239964) -->
+    <div class="pane on" id="pane0">
+      <div class="section-card">
+        <div class="section-title">
+          <span>Trigger Mode (DualSense Adaptive Effect)</span>
+          <span id="editingModeLbl" style="color:#2563EB">Vibration</span>
+        </div>
+        <div class="mode-pills">
+          <button class="mode-pill on" id="mpVib" onclick="selectTriggerMode('VIBRATION')">Vibration</button>
+          <button class="mode-pill" id="mpFeed" onclick="selectTriggerMode('FEEDBACK')">Feedback</button>
+          <button class="mode-pill" id="mpWeap" onclick="selectTriggerMode('WEAPON')">Weapon</button>
+          <button class="mode-pill" id="mpOff" onclick="selectTriggerMode('OFF')">Off</button>
+        </div>
+
+        <div class="ctrl-row" id="grpStart">
+          <div class="ctrl-lbl"><span>Start Position</span><span id="vStart">0.23</span></div>
+          <div class="ctrl-sub">Posição inicial do efeito (The effect's start position)</div>
+          <input type="range" id="slStart" min="0" max="100" value="23" oninput="syncTrigSliders()">
+        </div>
+
+        <div class="ctrl-row" id="grpEnd" style="display:none">
+          <div class="ctrl-lbl"><span>End Position</span><span id="vEnd">0.57</span></div>
+          <div class="ctrl-sub">Posição final do gatilho de arma (The effect's end position)</div>
+          <input type="range" id="slEnd" min="0" max="100" value="57" oninput="syncTrigSliders()">
+        </div>
+
+        <div class="ctrl-row" id="grpStrength" style="display:none">
+          <div class="ctrl-lbl"><span>Resistive Strength</span><span id="vStrength">0.84</span></div>
+          <div class="ctrl-sub">Força de resistência do retorno tátil (The strength of the feedback)</div>
+          <input type="range" id="slStrength" min="0" max="100" value="84" oninput="syncTrigSliders()">
+        </div>
+
+        <div class="ctrl-row" id="grpAmp">
+          <div class="ctrl-lbl"><span>Amplitude</span><span id="vAmp">0.36</span></div>
+          <div class="ctrl-sub">Amplitude do efeito de vibração (The amplitude of the vibration effect)</div>
+          <input type="range" id="slAmp" min="0" max="100" value="36" oninput="syncTrigSliders()">
+        </div>
+
+        <div class="ctrl-row" id="grpFreq">
+          <div class="ctrl-lbl"><span>Frequency</span><span id="vFreq">0.05</span></div>
+          <div class="ctrl-sub">Frequência da vibração (The frequency of the vibration effect)</div>
+          <input type="range" id="slFreq" min="1" max="100" value="5" oninput="syncTrigSliders()">
+        </div>
+
+        <div class="row" style="margin-top:10px">
+          <button class="btn-p" onclick="confirmTrigger('L2')">Confirm for L2</button>
+          <button class="btn-p" onclick="confirmTrigger('R2')">Confirm for R2</button>
+          <button class="btn-p dark" onclick="testTrig('L2')">Testar L2</button>
+          <button class="btn-p dark" onclick="testTrig('R2')">Testar R2</button>
+        </div>
+      </div>
+
+      <div class="section-card">
+        <div class="section-title">
+          <span>Change the DualSense Light & Haptics</span>
+          <span id="lightHexLbl" style="color:#2563EB">#0070D1</span>
+        </div>
+        <div class="row">
+          <button class="btn-p" onclick="cycleLight()">Change Light</button>
+          <label style="min-width:auto">Força Geral:</label>
+          <input type="range" id="slHapticGlob" min="0" max="100" value="85" style="flex:1;accent-color:#2563EB" oninput="document.getElementById('vHGlob').textContent=this.value+'%';savePrefs()">
+          <span id="vHGlob" style="font-size:11px;font-weight:800">85%</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ABA 1: PRECISAO AVANCADA DE CONSOLE (DSP ANALOGICOS) -->
+    <div class="pane" id="pane1">
+      <div class="section-card">
+        <div class="section-title"><span>Curva de Resposta & Deadzone Radial</span></div>
+        <div class="row">
+          <label>Curva de Mira</label>
+          <select id="selCurve" onchange="applyPrecision()">
+            <option value="PRECISION">Precisão (Exponencial — FPS/Ação)</option>
+            <option value="DYNAMIC_S">Curva S Dinâmica (Console Pro)</option>
+            <option value="LINEAR">Linear (1:1 Sem Curva)</option>
+            <option value="INSTANT">Instantânea (Movimento Rápido)</option>
+          </select>
+        </div>
+        <div class="ctrl-row">
+          <div class="ctrl-lbl"><span>Inner Deadzone (Centro)</span><span id="vInDz">8%</span></div>
+          <input type="range" id="slInDz" min="0" max="30" value="8" oninput="applyPrecision()">
+        </div>
+        <div class="ctrl-row">
+          <div class="ctrl-lbl"><span>Outer Deadzone (Borda)</span><span id="vOutDz">96%</span></div>
+          <input type="range" id="slOutDz" min="70" max="100" value="96" oninput="applyPrecision()">
+        </div>
+        <div class="ctrl-row">
+          <div class="ctrl-lbl"><span>Sensibilidade X / Y</span><span id="vSens">100%</span></div>
+          <input type="range" id="slSens" min="40" max="180" value="100" oninput="applyPrecision()">
+        </div>
+        <div class="ctrl-row">
+          <div class="ctrl-lbl"><span>Suavização Anti-Tremor (EMA)</span><span id="vSmooth">55%</span></div>
+          <input type="range" id="slSmooth" min="20" max="100" value="55" oninput="applyPrecision()">
+        </div>
+        <div class="row">
+          <label>Inverter Eixo Y</label>
+          <input type="checkbox" id="chkInvY" onchange="applyPrecision()">
+          <button class="btn-p pur" onclick="calibrateCenter()">Auto-Calibrar Anti-Drift</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ABA 2: BLUETOOTH HID + WI-FI 60/120HZ + SERVIDOR PROPRIO -->
+    <div class="pane" id="pane2">
+      <div class="section-card">
+        <div class="section-title"><span>Conexão Bluetooth HID & Wi-Fi (TV Philco 40" / PC)</span></div>
+        <div class="row">
+          <label>IP da TV / PC</label>
+          <input type="text" id="tvIp" placeholder="Ex: 192.168.1.15">
+          <input type="text" id="tvPort" value="5000" style="max-width:78px">
+        </div>
+        <div class="row">
+          <label>Polling Rate</label>
+          <select id="selHz" onchange="savePrefs()">
+            <option value="60">60 Hz (Padrão Estável)</option>
+            <option value="120">120 Hz (Ultra Precisão)</option>
+          </select>
+          <label style="min-width:auto">TCP:</label>
+          <input type="checkbox" id="chkTcp">
+        </div>
+        <div class="row">
+          <button class="btn-p grn" onclick="connectWifi()">CONECTAR WI-FI</button>
+          <button class="btn-p" onclick="discoverTv()">🔍 ACHAR TV</button>
+          <button class="btn-p pur" onclick="connectBT()">BLUETOOTH HID</button>
+          <button class="btn-p dark" onclick="openTvMode()">📺 MODO TV</button>
+        </div>
+      </div>
+
+      <div class="section-card">
+        <div class="section-title">
+          <span>Servidor Próprio Embutido (HTTP + WebSocket)</span>
+          <span id="ownSrvBadge" style="color:#16a34a">ONLINE</span>
+        </div>
+        <div class="row">
+          <label>Porta Local</label>
+          <input type="text" id="ownSrvPort" value="8080" style="max-width:90px">
+          <button class="btn-p grn" onclick="startOwnSrv()">▶ LIGAR</button>
+          <button class="btn-p red" onclick="stopOwnSrv()">⏹ PARAR</button>
+        </div>
+        <div class="info-note">
+          Painel Web: <b id="srvHttpUrl">http://detectando:8080</b><br>
+          WebSocket: <b id="srvWsUrl">ws://detectando:8080/ws</b> • Clientes: <b id="srvClients">0</b>
+        </div>
+      </div>
+    </div>
+
+    <!-- ABA 3: TAMANHO, PROFUNDIDADE 3D E LAYOUT -->
+    <div class="pane" id="pane3">
+      <div class="section-card">
+        <div class="ctrl-row">
+          <div class="ctrl-lbl"><span>Tamanho dos Botões</span><span id="vBtnSz">100%</span></div>
+          <input type="range" id="slBtnSz" min="70" max="140" value="100" oninput="applyLayout()">
+        </div>
+        <div class="ctrl-row">
+          <div class="ctrl-lbl"><span>Tamanho dos Analógicos</span><span id="vJoySz">100%</span></div>
+          <input type="range" id="slJoySz" min="70" max="135" value="100" oninput="applyLayout()">
+        </div>
+        <div class="ctrl-row">
+          <div class="ctrl-lbl"><span>Profundidade 3D</span><span id="vDepth">7px</span></div>
+          <input type="range" id="slDepth" min="2" max="13" value="7" oninput="applyLayout()">
+        </div>
+        <div class="row">
+          <label>Mostrar Analógicos</label>
+          <input type="checkbox" id="chkSticks" checked onchange="applyLayout()">
+          <button class="btn-p red" onclick="resetLayout()">Restaurar Padrão</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const lightPalette = ['#0070D1','#EC4899','#22C55E','#EF4444','#06B6D4','#F59E0B','#111827'];
+let lightIdx = 0;
+let editMode = false;
+let currentTrigMode = 'VIBRATION';
+const trigProfiles = {
+  L2: {mode:'FEEDBACK', start:0.31, end:0.57, strength:0.84, amp:0.36, freq:0.05},
+  R2: {mode:'WEAPON',   start:0.20, end:0.57, strength:0.91, amp:0.36, freq:0.05}
+};
+
+const state = {
+  profile: 'PS5',
+  light: '#0070D1',
+  axes: {lx:0, ly:0, rx:0, ry:0},
+  buttons: {
+    CROSS:false, CIRCLE:false, SQUARE:false, TRIANGLE:false,
+    L1:false, R1:false, L2:false, R2:false,
+    L3:false, R3:false, SHARE:false, OPTIONS:false,
+    UP:false, DOWN:false, LEFT:false, RIGHT:false,
+    PS:false, TOUCHPAD:false, MIC:false
+  }
+};
+
+function openModal(i){ document.getElementById('modalBg').classList.add('open'); if(typeof i==='number') setTab(i); }
+function closeModal(){ document.getElementById('modalBg').classList.remove('open'); }
+function setTab(i){
+  document.querySelectorAll('.tab').forEach((t,idx)=>t.classList.toggle('on',idx===i));
+  document.querySelectorAll('.pane').forEach((p,idx)=>p.classList.toggle('on',idx===i));
+}
+
+function setLightColor(hex){
+  state.light = hex;
+  document.documentElement.style.setProperty('--ps-light', hex);
+  document.getElementById('lightHexLbl').textContent = hex;
+  savePrefs();
+}
+function cycleLight(){
+  lightIdx = (lightIdx + 1) % lightPalette.length;
+  setLightColor(lightPalette[lightIdx]);
+  triggerHaptic('PS');
+}
+
+function selectTriggerMode(mode){
+  currentTrigMode = mode;
+  document.getElementById('editingModeLbl').textContent = mode;
+  document.getElementById('mpVib').classList.toggle('on', mode==='VIBRATION');
+  document.getElementById('mpFeed').classList.toggle('on', mode==='FEEDBACK');
+  document.getElementById('mpWeap').classList.toggle('on', mode==='WEAPON');
+  document.getElementById('mpOff').classList.toggle('on', mode==='OFF');
+
+  document.getElementById('grpStart').style.display = (mode!=='OFF') ? 'block' : 'none';
+  document.getElementById('grpEnd').style.display = (mode==='WEAPON') ? 'block' : 'none';
+  document.getElementById('grpStrength').style.display = (mode==='FEEDBACK'||mode==='WEAPON') ? 'block' : 'none';
+  document.getElementById('grpAmp').style.display = (mode==='VIBRATION') ? 'block' : 'none';
+  document.getElementById('grpFreq').style.display = (mode==='VIBRATION') ? 'block' : 'none';
+}
+
+function syncTrigSliders(){
+  document.getElementById('vStart').textContent = (+document.getElementById('slStart').value/100).toFixed(2);
+  document.getElementById('vEnd').textContent = (+document.getElementById('slEnd').value/100).toFixed(2);
+  document.getElementById('vStrength').textContent = (+document.getElementById('slStrength').value/100).toFixed(2);
+  document.getElementById('vAmp').textContent = (+document.getElementById('slAmp').value/100).toFixed(2);
+  document.getElementById('vFreq').textContent = (+document.getElementById('slFreq').value/100).toFixed(2);
+}
+
+function confirmTrigger(side){
+  const p = {
+    mode: currentTrigMode,
+    start: +document.getElementById('slStart').value/100,
+    end: +document.getElementById('slEnd').value/100,
+    strength: +document.getElementById('slStrength').value/100,
+    amp: +document.getElementById('slAmp').value/100,
+    freq: +document.getElementById('slFreq').value/100
+  };
+  trigProfiles[side] = p;
+  document.getElementById('mTrigSummary').textContent = `L2: ${trigProfiles.L2.mode} | R2: ${trigProfiles.R2.mode}`;
+  if(window.AndroidBridge && window.AndroidBridge.applyTriggerConfig){
+    window.AndroidBridge.applyTriggerConfig(side, p.mode, p.start, p.end, p.strength, p.amp, p.freq);
+  } else {
+    triggerHaptic(side);
+  }
+  savePrefs();
+}
+function testTrig(side){ triggerHaptic(side); }
+
+function applyPrecision(){
+  const inDz = +document.getElementById('slInDz').value;
+  const outDz = +document.getElementById('slOutDz').value;
+  const sens = +document.getElementById('slSens').value;
+  const smooth = +document.getElementById('slSmooth').value;
+  const curve = document.getElementById('selCurve').value;
+  const invY = document.getElementById('chkInvY').checked;
+
+  document.getElementById('vInDz').textContent = inDz+'%';
+  document.getElementById('vOutDz').textContent = outDz+'%';
+  document.getElementById('vSens').textContent = sens+'%';
+  document.getElementById('vSmooth').textContent = smooth+'%';
+
+  if(window.AndroidBridge && window.AndroidBridge.applyStickPrecision){
+    window.AndroidBridge.applyStickPrecision(inDz/100, outDz/100, curve, 1.45, sens/100, sens/100, invY, smooth/100);
+  }
+  savePrefs();
+}
+
+function calibrateCenter(){
+  if(window.AndroidBridge && window.AndroidBridge.calibrateSticks){
+    window.AndroidBridge.calibrateSticks();
+  }
+  triggerHaptic('PS');
+}
+
+function triggerHaptic(key){
+  const g = +document.getElementById('slHapticGlob').value / 100;
+  if(g <= 0) return;
+  if(window.AndroidBridge && window.AndroidBridge.vibrateKey){
+    try{ window.AndroidBridge.vibrateKey(key, g, true); return; }catch(e){}
+  }
+  if(navigator.vibrate) navigator.vibrate(Math.round(20 * g));
+}
+
+function pushState(){
+  if(window.AndroidBridge && window.AndroidBridge.sendState){
+    try{ window.AndroidBridge.sendState(JSON.stringify(state)); }catch(e){}
+  }
+}
+
+// Multi-touch nos botoes
+document.querySelectorAll('[data-key]').forEach(el=>{
+  const key = el.getAttribute('data-key');
+  const down = e=>{
+    if(editMode) return;
+    e.preventDefault();
+    el.classList.add('pressed');
+    state.buttons[key] = true;
+    triggerHaptic(key);
+    pushState();
+  };
+  const up = ()=>{
+    if(editMode) return;
+    el.classList.remove('pressed');
+    state.buttons[key] = false;
+    pushState();
+  };
+  el.addEventListener('touchstart', down, {passive:false});
+  el.addEventListener('touchend', up);
+  el.addEventListener('touchcancel', up);
+  el.addEventListener('mousedown', down);
+  el.addEventListener('mouseup', up);
+  el.addEventListener('mouseleave', up);
+});
+
+function toggleMic(){
+  state.buttons.MIC = !state.buttons.MIC;
+  const b = document.getElementById('btnMic');
+  b.classList.toggle('active', state.buttons.MIC);
+  b.textContent = state.buttons.MIC ? '🔇' : '🎤';
+  triggerHaptic('SHARE');
+  pushState();
+}
+
+// Analogicos 3D multi-touch independentes
+function bindStick(wellId, capId, side){
+  const el = document.getElementById(wellId);
+  const cap = document.getElementById(capId);
+  let tid = null;
+  function move(cx, cy){
+    const r = el.getBoundingClientRect();
+    const ox = r.left + r.width/2, oy = r.top + r.height/2;
+    const maxR = r.width/2 - 26;
+    let dx = cx - ox, dy = cy - oy;
+    const d = Math.hypot(dx, dy);
+    if(d > maxR && d > 0){ dx = dx/d*maxR; dy = dy/d*maxR; }
+    cap.style.left = (r.width/2 - 28 + dx)+'px';
+    cap.style.top = (r.height/2 - 28 + dy)+'px';
+    const nx = Math.round(dx/maxR*100), ny = Math.round(dy/maxR*100);
+    if(side==='L'){ state.axes.lx = nx; state.axes.ly = ny; }
+    else { state.axes.rx = nx; state.axes.ry = ny; }
+    pushState();
+  }
+  function reset(){
+    tid = null;
+    cap.style.left='28px'; cap.style.top='28px';
+    if(side==='L'){ state.axes.lx=0; state.axes.ly=0; }
+    else { state.axes.rx=0; state.axes.ry=0; }
+    pushState();
+  }
+  el.addEventListener('touchstart', e=>{
+    if(editMode) return;
+    e.preventDefault();
+    const t = e.changedTouches[0]; tid = t.identifier; move(t.clientX, t.clientY);
+  }, {passive:false});
+  el.addEventListener('touchmove', e=>{
+    if(editMode || tid===null) return;
+    e.preventDefault();
+    for(const t of e.changedTouches){ if(t.identifier===tid){ move(t.clientX, t.clientY); break; } }
+  }, {passive:false});
+  el.addEventListener('touchend', e=>{ for(const t of e.changedTouches){ if(t.identifier===tid) reset(); } });
+  el.addEventListener('touchcancel', reset);
+}
+bindStick('stickL','knobL','L');
+bindStick('stickR','knobR','R');
+
+// Conexoes nativas
+function connectWifi(){
+  const ip = document.getElementById('tvIp').value.trim();
+  const port = parseInt(document.getElementById('tvPort').value||'5000',10);
+  const hz = parseInt(document.getElementById('selHz').value||'60',10);
+  const tcp = document.getElementById('chkTcp').checked;
+  savePrefs();
+  if(!ip){ discoverTv(); return; }
+  if(window.AndroidBridge && window.AndroidBridge.connectWifi){
+    window.AndroidBridge.connectWifi(ip, port, hz, tcp);
+    closeModal();
+  }
+}
+function connectBT(){
+  if(window.AndroidBridge && window.AndroidBridge.connectBluetooth){
+    window.AndroidBridge.connectBluetooth(true);
+    closeModal();
+  }
+}
+function discoverTv(){
+  if(window.AndroidBridge && window.AndroidBridge.discoverTv) window.AndroidBridge.discoverTv();
+}
+function openTvMode(){
+  if(window.AndroidBridge && window.AndroidBridge.openTvReceiver) window.AndroidBridge.openTvReceiver();
+}
+function startOwnSrv(){
+  const p = parseInt(document.getElementById('ownSrvPort').value||'8080',10);
+  if(window.AndroidBridge && window.AndroidBridge.startOwnServer) window.AndroidBridge.startOwnServer(p);
+}
+function stopOwnSrv(){
+  if(window.AndroidBridge && window.AndroidBridge.stopOwnServer) window.AndroidBridge.stopOwnServer();
+}
+function disconnectAll(){
+  if(window.AndroidBridge && window.AndroidBridge.disconnect) window.AndroidBridge.disconnect();
+  window.onNativeStatus('Desconectado','off');
+}
+
+// Callbacks vindos do Kotlin nativo
+window.onNativeStatus = function(msg, mode){
+  const on = (mode==='wifi'||mode==='bt');
+  document.getElementById('connDot').classList.toggle('on', on);
+  document.getElementById('connLabel').textContent = msg;
+  const m = document.getElementById('mConnState');
+  m.textContent = on ? 'Connected' : 'Disconnected';
+  m.style.color = on ? '#16a34a' : '#dc2626';
+};
+window.onNativeTelemetry = function(rtt, loss){
+  document.getElementById('telLabel').textContent = `${rtt} ms • ${loss}%`;
+};
+window.onNativeBattery = function(pct){
+  document.getElementById('batLabel').textContent = `Bateria ${pct}%`;
+  document.getElementById('mBatState').textContent = `Battery ${pct}%`;
+};
+window.onTvDiscovered = function(ip){
+  document.getElementById('tvIp').value = ip;
+  savePrefs();
+  window.onNativeStatus('TV encontrada: '+ip, 'wifi');
+};
+window.onOwnServerUpdate = function(running, ip, port, clients){
+  const b = document.getElementById('ownSrvBadge');
+  b.textContent = running ? 'ONLINE' : 'PARADO';
+  b.style.color = running ? '#16a34a' : '#dc2626';
+  document.getElementById('srvHttpUrl').textContent = `http://${ip}:${port}`;
+  document.getElementById('srvWsUrl').textContent = `ws://${ip}:${port}/ws`;
+  document.getElementById('srvClients').textContent = clients;
+};
+
+// Modo Mover + Tamanho + Profundidade 3D
+function toggleEdit(){
+  editMode = !editMode;
+  document.getElementById('editBanner').classList.toggle('on', editMode);
+  document.getElementById('btnMove').classList.toggle('active', editMode);
+  if(!editMode) savePrefs();
+}
+document.querySelectorAll('.draggable').forEach((el, idx)=>{
+  el.dataset.did = el.id || ('d'+idx);
+  let sx=0, sy=0, ox=0, oy=0;
+  el.addEventListener('touchstart', e=>{
+    if(!editMode) return;
+    e.preventDefault();
+    const t = e.touches[0]; sx=t.clientX; sy=t.clientY;
+    ox=parseFloat(el.dataset.tx||'0'); oy=parseFloat(el.dataset.ty||'0');
+  }, {passive:false});
+  el.addEventListener('touchmove', e=>{
+    if(!editMode) return;
+    e.preventDefault();
+    const t = e.touches[0];
+    el.dataset.tx = ox + (t.clientX - sx);
+    el.dataset.ty = oy + (t.clientY - sy);
+    applyTransform(el);
+  }, {passive:false});
+});
+function applyTransform(el){
+  const tx = parseFloat(el.dataset.tx||'0'), ty = parseFloat(el.dataset.ty||'0');
+  const sc = el.classList.contains('stick-unit') ? (+document.getElementById('slJoySz').value/100) : (+document.getElementById('slBtnSz').value/100);
+  el.style.transform = `translate(${tx}px,${ty}px) scale(${sc})`;
+}
+function applyLayout(){
+  const b = +document.getElementById('slBtnSz').value;
+  const j = +document.getElementById('slJoySz').value;
+  const d = +document.getElementById('slDepth').value;
+  const showS = document.getElementById('chkSticks').checked;
+  document.getElementById('vBtnSz').textContent = b+'%';
+  document.getElementById('vJoySz').textContent = j+'%';
+  document.getElementById('vDepth').textContent = d+'px';
+  document.documentElement.style.setProperty('--depth', d+'px');
+  document.getElementById('sticksBridge').style.visibility = showS ? 'visible' : 'hidden';
+  document.querySelectorAll('.draggable').forEach(applyTransform);
+  savePrefs();
+}
+function resetLayout(){
+  document.getElementById('slBtnSz').value=100;
+  document.getElementById('slJoySz').value=100;
+  document.getElementById('slDepth').value=7;
+  document.getElementById('chkSticks').checked=true;
+  document.querySelectorAll('.draggable').forEach(el=>{ el.dataset.tx=0; el.dataset.ty=0; });
+  applyLayout();
+}
+
+function savePrefs(){
+  const pos = {};
+  document.querySelectorAll('.draggable').forEach(el=>{ pos[el.dataset.did]=[parseFloat(el.dataset.tx||'0'),parseFloat(el.dataset.ty||'0')]; });
+  try{
+    localStorage.setItem('gu_v8_pro', JSON.stringify({
+      light: state.light, trigProfiles,
+      ip: document.getElementById('tvIp').value,
+      port: document.getElementById('tvPort').value,
+      hz: document.getElementById('selHz').value,
+      btn: document.getElementById('slBtnSz').value,
+      joy: document.getElementById('slJoySz').value,
+      depth: document.getElementById('slDepth').value,
+      sticks: document.getElementById('chkSticks').checked,
+      pos
+    }));
+  }catch(e){}
+}
+function loadPrefs(){
+  try{
+    const raw = localStorage.getItem('gu_v8_pro');
+    if(!raw){ syncTrigSliders(); return; }
+    const p = JSON.parse(raw);
+    if(p.light) setLightColor(p.light);
+    if(p.ip) document.getElementById('tvIp').value=p.ip;
+    if(p.port) document.getElementById('tvPort').value=p.port;
+    if(p.hz) document.getElementById('selHz').value=p.hz;
+    if(p.btn) document.getElementById('slBtnSz').value=p.btn;
+    if(p.joy) document.getElementById('slJoySz').value=p.joy;
+    if(p.depth) document.getElementById('slDepth').value=p.depth;
+    if(typeof p.sticks==='boolean') document.getElementById('chkSticks').checked=p.sticks;
+    if(p.pos){
+      document.querySelectorAll('.draggable').forEach(el=>{
+        const xy=p.pos[el.dataset.did]; if(xy){ el.dataset.tx=xy[0]; el.dataset.ty=xy[1]; }
+      });
+    }
+    applyLayout(); syncTrigSliders();
+  }catch(e){ syncTrigSliders(); }
+}
+loadPrefs();
+</script>
+</body>
+</html>

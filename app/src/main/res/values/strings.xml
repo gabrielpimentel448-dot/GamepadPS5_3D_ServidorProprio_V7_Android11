@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">Game Universe Controle</string>
+    <string name="accessibility_desc">Permite receber comandos do controle PlayStation 3D V8 Pro via Wi-Fi na TV Philco 40.</string>
+</resources>

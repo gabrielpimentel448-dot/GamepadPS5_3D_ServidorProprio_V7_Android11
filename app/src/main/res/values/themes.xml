@@ -1,0 +1,7 @@
+<resources>
+    <style name="Theme.GamepadUniversal" parent="Theme.MaterialComponents.Light.NoActionBar">
+        <item name="colorPrimary">#0070D1</item>
+        <item name="colorPrimaryVariant">#111827</item>
+        <item name="android:windowFullscreen">true</item>
+    </style>
+</resources>

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:padding="20dp"
+    android:background="#0B0D1A">
+
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Receptor TV Philco 40&quot; • Game Universe V8 Pro" android:textColor="#FFFFFF" android:textSize="22sp" android:textStyle="bold"/>
+    <TextView android:id="@+id/txtTvLocalIp" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="IP local: detectando..." android:textColor="#38BDF8" android:textSize="15sp" android:textStyle="bold" android:layout_marginVertical="8dp"/>
+    <TextView android:id="@+id/txtHowTo" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="#CBD5E1" android:textSize="14sp" android:layout_marginBottom="14dp"/>
+
+    <Button android:id="@+id/btnEnableAccessibility" android:layout_width="match_parent" android:layout_height="52dp" android:text="1. ATIVAR ACESSIBILIDADE NA TV" android:backgroundTint="#F59E0B" android:textColor="#FFFFFF" android:layout_marginBottom="10dp"/>
+    <Button android:id="@+id/btnStartReceiver" android:layout_width="match_parent" android:layout_height="52dp" android:text="2. LIGAR RECEPTOR WI-FI (UDP + TCP)" android:backgroundTint="#2563EB" android:textColor="#FFFFFF" android:layout_marginBottom="14dp"/>
+
+    <TextView android:id="@+id/txtReceived" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Aguardando conexão do celular..." android:textColor="#4ADE80" android:textSize="14sp"/>
+</LinearLayout>
